@@ -8,6 +8,8 @@ const { marked } = require("marked");
 const { Feed } = require("feed");
 const config = require("../config");
 const dayjs = require("dayjs");
+const MonitorData = require("./monitor_data");
+const StatusPageWidget = require("./status_page_widget");
 
 const { setting } = require("../util-server");
 const {
@@ -335,6 +337,14 @@ class StatusPage extends BeanModel {
             publicGroupList.push(monitorGroup);
         }
 
+        // Attach configured widget definitions (never values) to each monitor.
+        const widgetsByMonitor = await StatusPageWidget.getPublicByStatusPage(statusPage.id);
+        for (const monitorGroup of publicGroupList) {
+            for (const monitor of monitorGroup.monitorList) {
+                monitor.widgets = widgetsByMonitor[monitor.id] || [];
+            }
+        }
+
         // Response
         return {
             config,
@@ -342,6 +352,40 @@ class StatusPage extends BeanModel {
             publicGroupList,
             maintenanceList,
         };
+    }
+
+    /**
+     * Build the public widget value map for the heartbeat endpoint.
+     * Only configured keys for monitors currently on the page are returned, and
+     * only while the monitor is UP with a fresh metadata snapshot.
+     * @param {number} statusPageID Status page id
+     * @param {number[]} monitorIDs Public monitor ids on the page
+     * @param {object} lastStatusByMonitor Map of monitorID -> latest heartbeat status
+     * @param {object} now Optional current time for tests
+     * @returns {Promise<object>} Map of monitorID -> { key: value }
+     */
+    static async getWidgetData(statusPageID, monitorIDs, lastStatusByMonitor = {}, now = dayjs.utc()) {
+        const widgetsByMonitor = await StatusPageWidget.getByStatusPage(statusPageID);
+        const result = {};
+
+        for (const monitorID of monitorIDs) {
+            const widgets = widgetsByMonitor[monitorID];
+            if (!widgets || widgets.length === 0) {
+                continue;
+            }
+
+            if (lastStatusByMonitor[monitorID] !== UP) {
+                continue;
+            }
+
+            const snapshot = await MonitorData.getByMonitorID(monitorID);
+            const values = StatusPageWidget.getPublicValues(widgets, snapshot, now);
+            if (values) {
+                result[monitorID] = values;
+            }
+        }
+
+        return result;
     }
 
     /**

@@ -67,6 +67,7 @@ router.get("/api/status-page/heartbeat/:slug", cache("1 minutes"), async (reques
     try {
         let heartbeatList = {};
         let uptimeList = {};
+        let lastStatusByMonitor = {};
 
         let slug = request.params.slug;
         slug = slug.toLowerCase();
@@ -96,13 +97,21 @@ router.get("/api/status-page/heartbeat/:slug", cache("1 minutes"), async (reques
             list = R.convertToBeans("heartbeat", list);
             heartbeatList[monitorID] = list.reverse().map((row) => row.toPublicJSON());
 
+            const publicBeats = heartbeatList[monitorID];
+            if (publicBeats.length > 0) {
+                lastStatusByMonitor[monitorID] = publicBeats[publicBeats.length - 1].status;
+            }
+
             const uptimeCalculator = await UptimeCalculator.getUptimeCalculator(monitorID);
             uptimeList[`${monitorID}_24`] = uptimeCalculator.get24Hour().uptime;
         }
 
+        const widgetData = await StatusPage.getWidgetData(statusPageID, monitorIDList, lastStatusByMonitor);
+
         response.json({
             heartbeatList,
             uptimeList,
+            widgetData,
         });
     } catch (error) {
         sendHttpError(response, error.message);

@@ -6,6 +6,7 @@ const express = require("express");
 const dayjs = require("dayjs");
 const { R } = require("redbean-node");
 const Monitor = require("../../server/model/monitor");
+const MonitorData = require("../../server/model/monitor_data");
 const { Notification } = require("../../server/notification");
 const { UptimeCalculator } = require("../../server/uptime-calculator");
 const { Prometheus } = require("../../server/prometheus");
@@ -116,6 +117,21 @@ function heartbeats(monitorID) {
 async function push(token, status) {
     const response = await fetch(`http://127.0.0.1:${port}/api/push/${token}?status=${status}`, { method: "POST" });
     return response.json();
+}
+
+/**
+ * Push a heartbeat with arbitrary query parameters through the real API route.
+ * @param {string} token push token
+ * @param {object} params query parameters
+ * @returns {Promise<{status: number, body: object}>} HTTP status and parsed body
+ */
+async function pushWithParams(token, params) {
+    const query = new URLSearchParams(params).toString();
+    const response = await fetch(`http://127.0.0.1:${port}/api/push/${token}?${query}`, { method: "POST" });
+    return {
+        status: response.status,
+        body: await response.json(),
+    };
 }
 
 /**
@@ -256,6 +272,66 @@ describe("Push monitor", () => {
                 ]
             );
         });
+    });
+
+    test("stores a validated flat data snapshot and keeps it when a later push omits data", async () => {
+        await withPushMonitor("data-ok", async (monitorID) => {
+            const payload = {
+                players: 3,
+                max_players: 10,
+                version: "1.21.90",
+                modded: false,
+            };
+
+            const result = await pushWithParams("data-ok", {
+                status: "up",
+                data: JSON.stringify(payload),
+            });
+            assert.strictEqual(result.status, 200);
+            assert.strictEqual(result.body.ok, true);
+
+            const snapshot = await MonitorData.getByMonitorID(monitorID);
+            assert.ok(snapshot);
+            assert.deepStrictEqual(JSON.parse(snapshot.data_json), payload);
+            const firstUpdatedAt = snapshot.updated_at;
+            assert.ok(firstUpdatedAt);
+
+            // Legacy push clients that do not send `data` leave the snapshot alone.
+            await push("data-ok", "up");
+            const unchanged = await MonitorData.getByMonitorID(monitorID);
+            assert.deepStrictEqual(JSON.parse(unchanged.data_json), payload);
+            assert.strictEqual(unchanged.updated_at, firstUpdatedAt);
+        });
+    });
+
+    test("rejects invalid data payloads without storing a heartbeat or snapshot", async () => {
+        const invalidPayloads = [
+            "{not json",
+            JSON.stringify([1, 2, 3]),
+            JSON.stringify("text"),
+            JSON.stringify({ players: { count: 3 } }),
+            JSON.stringify({ players: [3] }),
+            JSON.stringify({ players: null }),
+            JSON.stringify({ "bad key": 1 }),
+            '{"__proto__":1}',
+            JSON.stringify({ version: "x".repeat(MonitorData.MAX_STRING_LENGTH + 1) }),
+            JSON.stringify(Object.fromEntries(Array.from({ length: MonitorData.MAX_KEYS + 1 }, (_, i) => [`k${i}`, i]))),
+            `{${" ".repeat(MonitorData.MAX_DATA_BYTES + 1)}}`,
+        ];
+
+        for (let i = 0; i < invalidPayloads.length; i++) {
+            await withPushMonitor(`data-bad-${i}`, async (monitorID) => {
+                const result = await pushWithParams(`data-bad-${i}`, {
+                    status: "up",
+                    data: invalidPayloads[i],
+                });
+
+                assert.strictEqual(result.status, 404, `payload ${i} should be rejected`);
+                assert.strictEqual(result.body.ok, false, `payload ${i} should report failure`);
+                assert.strictEqual((await heartbeats(monitorID)).length, 0, `payload ${i} stored a heartbeat`);
+                assert.strictEqual(await MonitorData.getByMonitorID(monitorID), null, `payload ${i} stored data`);
+            });
+        }
     });
 
     test("treats a DOWN push as UP on an upside-down monitor and resets retries", async () => {

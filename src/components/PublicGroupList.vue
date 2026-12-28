@@ -90,6 +90,10 @@
                                                 </p>
                                             </div>
                                             <div class="extra-info">
+                                                <MonitorWidgets
+                                                    :widgets="monitor.element.widgets"
+                                                    :values="$root.publicWidgetData[monitor.element.id]"
+                                                />
                                                 <div
                                                     v-if="
                                                         showCertificateExpiry && monitor.element.certExpiryDaysRemaining
@@ -137,6 +141,7 @@ import HeartbeatBar from "./HeartbeatBar.vue";
 import Uptime from "./Uptime.vue";
 import Tag from "./Tag.vue";
 import Status from "./Status.vue";
+import MonitorWidgets from "./MonitorWidgets.vue";
 
 export default {
     components: {
@@ -146,6 +151,7 @@ export default {
         Uptime,
         Tag,
         Status,
+        MonitorWidgets,
     },
     props: {
         /** Are we in edit mode? */

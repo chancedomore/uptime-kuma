@@ -9,6 +9,7 @@ const {
 const { R } = require("redbean-node");
 const apicache = require("../utils/response-cache");
 const Monitor = require("../model/monitor");
+const MonitorData = require("../model/monitor_data");
 const dayjs = require("dayjs");
 const { UP, MAINTENANCE, DOWN, PENDING, flipStatus, log, badgeConstants } = require("../../src/util");
 const StatusPage = require("../model/status_page");
@@ -57,6 +58,10 @@ router.all("/api/push/:pushToken", async (request, response) => {
         if (ping !== null && (ping < 0 || ping > MAX_PING_MS)) {
             throw new Error(`Invalid ping value. Must be between 0 and ${MAX_PING_MS} ms.`);
         }
+
+        // Optional structured metadata snapshot. Validation happens before any
+        // heartbeat is stored, so an invalid payload changes nothing.
+        const monitorDataInput = MonitorData.validateAndNormalize(request.query.data);
 
         let monitor = await R.findOne("monitor", " push_token = ? AND active = 1 ", [pushToken]);
 
@@ -122,6 +127,10 @@ router.all("/api/push/:pushToken", async (request, response) => {
         }
 
         await R.store(bean);
+
+        if (monitorDataInput) {
+            await MonitorData.save(monitor.id, monitorDataInput.data);
+        }
 
         io.to(monitor.user_id).emit("heartbeat", bean.toJSON());
 

@@ -53,6 +53,12 @@ import {
     faCertificate,
     faFolder,
     faFolderOpen,
+    faUsers,
+    faCube,
+    faGamepad,
+    faMap,
+    faServer,
+    faGlobe,
 } from "@fortawesome/free-solid-svg-icons";
 
 library.add(
@@ -103,6 +109,12 @@ library.add(
     faCertificate,
     faFolder,
     faFolderOpen,
+    faUsers,
+    faCube,
+    faGamepad,
+    faMap,
+    faServer,
+    faGlobe,
 );
 
 export { FontAwesomeIcon };

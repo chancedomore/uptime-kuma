@@ -1623,5 +1623,18 @@
     "Pattern Code ID": "Pattern Code ID",
     "Amoot SMS pattern help": "Enter the Pattern Code ID from your Amoot SMS panel. {0}",
     "Create an Amoot SMS pattern": "Create an Amoot SMS pattern",
-    "Use Own Line for Pattern": "Use Own Line for Pattern"
+    "Use Own Line for Pattern": "Use Own Line for Pattern",
+    "Widgets": "Widgets",
+    "Add Widget": "Add Widget",
+    "Key": "Key",
+    "Label": "Label",
+    "Kind": "Kind",
+    "Max key": "Max key",
+    "Icon": "Icon",
+    "Color": "Color",
+    "Remove": "Remove",
+    "widgetEditorDescription": "Publish selected push metadata keys next to this monitor on the public status page. Only keys added here are public.",
+    "Available data keys": "Available data keys",
+    "widgetNoSnapshot": "No metadata snapshot has been reported for this monitor yet. You can still configure widgets now; values will appear once data arrives.",
+    "widgetKeyNotInSnapshot": "Key \"{0}\" is not in the latest data snapshot. You can still save if the monitor is currently down."
 }

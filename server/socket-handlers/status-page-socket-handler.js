@@ -6,6 +6,8 @@ const ImageDataURI = require("../image-data-uri");
 const Database = require("../database");
 const apicache = require("../utils/response-cache");
 const StatusPage = require("../model/status_page");
+const StatusPageWidget = require("../model/status_page_widget");
+const MonitorData = require("../model/monitor_data");
 const { UptimeKumaServer } = require("../uptime-kuma-server");
 const { Settings } = require("../settings");
 
@@ -287,6 +289,38 @@ module.exports.statusPageSocketHandler = (socket) => {
         }
     });
 
+    // Admin-only peek at the latest metadata snapshot so the widget editor can
+    // suggest available keys. Values are not exposed on the public page unless
+    // configured as widgets.
+    socket.on("getMonitorData", async (monitorID, callback) => {
+        try {
+            checkLogin(socket);
+
+            const bean = await MonitorData.getByMonitorID(monitorID);
+            if (!bean) {
+                callback({
+                    ok: true,
+                    data: null,
+                    updatedAt: null,
+                    fresh: false,
+                });
+                return;
+            }
+
+            callback({
+                ok: true,
+                data: MonitorData.parseStoredData(bean.data_json),
+                updatedAt: bean.updated_at,
+                fresh: MonitorData.isFresh(bean.updated_at),
+            });
+        } catch (error) {
+            callback({
+                ok: false,
+                msg: error.message,
+            });
+        }
+    });
+
     // Save Status Page
     // imgDataUrl Only Accept PNG!
     socket.on("saveStatusPage", async (slug, config, imgDataUrl, publicGroupList, callback) => {
@@ -301,6 +335,17 @@ module.exports.statusPageSocketHandler = (socket) => {
             }
 
             checkSlug(config.slug);
+
+            // Validate widget definitions up front so an invalid edit cannot
+            // leave a half-saved status page behind.
+            const validatedWidgets = new Map();
+            for (const group of publicGroupList) {
+                for (const monitor of group.monitorList) {
+                    if (monitor.widgets !== undefined) {
+                        validatedWidgets.set(monitor.id, StatusPageWidget.normalizeWidgets(monitor.widgets));
+                    }
+                }
+            }
 
             const header = "data:image/png;base64,";
 
@@ -407,6 +452,23 @@ module.exports.statusPageSocketHandler = (socket) => {
                 const data = [...groupIDList, statusPage.id];
                 await R.exec(`DELETE FROM \`group\` WHERE id NOT IN (${slots}) AND status_page_id = ?`, data);
             }
+
+            // Save per-monitor widget configuration and drop widgets for
+            // monitors that are no longer shown on this status page.
+            const monitorIDs = [];
+            for (const group of publicGroupList) {
+                for (const monitor of group.monitorList) {
+                    monitorIDs.push(monitor.id);
+                    if (validatedWidgets.has(monitor.id)) {
+                        await StatusPageWidget.replaceForMonitor(
+                            statusPage.id,
+                            monitor.id,
+                            validatedWidgets.get(monitor.id)
+                        );
+                    }
+                }
+            }
+            await StatusPageWidget.pruneMonitors(statusPage.id, monitorIDs);
 
             const server = UptimeKumaServer.getInstance();
 
