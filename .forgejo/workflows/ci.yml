@@ -1,0 +1,48 @@
+name: ci
+
+on:
+  push:
+    branches:
+      - custom/status-widgets
+  workflow_dispatch:
+
+jobs:
+  test-and-build:
+    runs-on: docker
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4.2.2
+
+      - name: Install dependencies, validate and build frontend
+        run: |
+          node --version
+          npm ci --no-audit --no-fund
+          npm run build
+          node ./extra/check-lang-json.js
+          node ./extra/check-knex-filenames.mjs
+          node ./extra/check-package-json.mjs
+
+      - name: Run backend tests
+        run: |
+          TEST_BACKEND=1 node --test --test-reporter=spec \
+            test/backend-test/test-status-widgets.js \
+            test/backend-test/test-push-monitor.js \
+            test/backend-test/test-status-page.js \
+            test/backend-test/check-translations.test.js
+
+      - name: Install Docker CLI
+        run: |
+          curl -fsSL https://download.docker.com/linux/static/stable/x86_64/docker-20.10.24.tgz \
+            | tar xz --strip-components=1 -C /usr/local/bin docker/docker
+          docker version
+
+      - name: Build custom slim image on the host Docker daemon
+        run: |
+          SHA="$(git rev-parse --short=12 HEAD)"
+          TAG="uptime-kuma:2.5.9-widgets-${GITHUB_RUN_NUMBER:-$SHA}"
+          docker build -f docker/dockerfile --target release \
+            --build-arg BASE_IMAGE=louislam/uptime-kuma:base2-slim \
+            -t "$TAG" .
+          docker image inspect "$TAG" --format '{{.Id}} {{.Size}}'
+          echo "Built image tag: $TAG"
