@@ -415,4 +415,20 @@ export default {
 .bg-maintenance {
     background-color: $maintenance;
 }
+
+body.domore {
+    .group-title {
+        color: $domore-text;
+    }
+
+    .link-active {
+        color: $domore-accent-light;
+    }
+
+    .btn-link,
+    .chevron,
+    .drag {
+        color: $domore-muted;
+    }
+}
 </style>

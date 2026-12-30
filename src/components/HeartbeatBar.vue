@@ -557,14 +557,14 @@ export default {
             const centerY = this.canvasHeight / 2;
 
             // Cache CSS colors once per redraw
-            const rootStyles = getComputedStyle(document.documentElement);
+            const bodyStyles = getComputedStyle(document.body);
             const canvasStyles = getComputedStyle(canvas.parentElement);
             const colors = {
                 empty: canvasStyles.getPropertyValue("--beat-empty-color") || "#f0f8ff",
-                down: rootStyles.getPropertyValue("--bs-danger") || "#dc3545",
-                pending: rootStyles.getPropertyValue("--bs-warning") || "#ffc107",
-                maintenance: rootStyles.getPropertyValue("--maintenance") || "#1d4ed8",
-                up: rootStyles.getPropertyValue("--bs-primary") || "#5cdd8b",
+                down: bodyStyles.getPropertyValue("--bs-danger") || "#dc3545",
+                pending: bodyStyles.getPropertyValue("--bs-warning") || "#ffc107",
+                maintenance: bodyStyles.getPropertyValue("--maintenance") || "#1d4ed8",
+                up: bodyStyles.getPropertyValue("--bs-primary") || "#5cdd8b",
             };
 
             // Draw each beat

@@ -61,6 +61,7 @@
                         <option value="auto">{{ $t("Auto") }}</option>
                         <option value="light">{{ $t("Light") }}</option>
                         <option value="dark">{{ $t("Dark") }}</option>
+                        <option value="domore">{{ $t("Do More Development Group") }}</option>
                     </select>
                 </div>
 
@@ -713,6 +714,14 @@ export default {
         };
     },
     computed: {
+        /**
+         * Default logo path for the currently selected theme.
+         * @returns {string} Path to default logo
+         */
+        defaultIconURL() {
+            return this.config.theme === "domore" ? "/domore-logo.png" : "/icon.svg";
+        },
+
         logoURL() {
             if (this.imgDataUrl.startsWith("data:")) {
                 return this.imgDataUrl;
@@ -935,6 +944,9 @@ export default {
         // Set Theme
         "config.theme"() {
             this.$root.statusPageTheme = this.config.theme;
+            if (["/icon.svg", "/domore-logo.png"].includes(this.imgDataUrl)) {
+                this.imgDataUrl = this.defaultIconURL;
+            }
             this.loadedTheme = true;
         },
 
@@ -1246,7 +1258,7 @@ export default {
         },
 
         /**
-         * Reset logo image to default (public/icon.svg)
+         * Reset logo image to the default for the selected theme
          * @returns {void}
          */
         resetToDefaultImage() {
@@ -1254,7 +1266,7 @@ export default {
                 return;
             }
 
-            this.imgDataUrl = "/icon.svg";
+            this.imgDataUrl = this.defaultIconURL;
             this.config.icon = this.imgDataUrl;
             toast.success(this.$t("imageResetConfirmation"));
         },
@@ -1765,6 +1777,50 @@ footer {
 
     .incident-list-box {
         padding: 0;
+    }
+}
+
+body.domore {
+    .overall-status .ok {
+        color: $domore-accent-light;
+    }
+
+    h1 .logo {
+        border-radius: 14px;
+        box-shadow:
+            0 0 0 1px rgba($domore-accent, 0.55),
+            0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .sidebar {
+        background-color: $domore-surface;
+        border-right-color: $domore-border;
+
+        .danger-zone {
+            border-top-color: $domore-border;
+        }
+
+        .sidebar-footer {
+            border-right-color: $domore-border;
+            border-top-color: $domore-border;
+            background-color: $domore-surface;
+        }
+    }
+
+    .refresh-info {
+        color: $domore-muted;
+    }
+
+    .domain-name-list {
+        li {
+            .domain-input {
+                color: $domore-text;
+
+                &::placeholder {
+                    color: $domore-muted;
+                }
+            }
+        }
     }
 }
 </style>

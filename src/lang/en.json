@@ -1636,5 +1636,6 @@
     "widgetEditorDescription": "Publish selected push metadata keys next to this monitor on the public status page. Only keys added here are public.",
     "Available data keys": "Available data keys",
     "widgetNoSnapshot": "No metadata snapshot has been reported for this monitor yet. You can still configure widgets now; values will appear once data arrives.",
-    "widgetKeyNotInSnapshot": "Key \"{0}\" is not in the latest data snapshot. You can still save if the monitor is currently down."
+    "widgetKeyNotInSnapshot": "Key \"{0}\" is not in the latest data snapshot. You can still save if the monitor is currently down.",
+    "Do More Development Group": "Do More Development Group"
 }

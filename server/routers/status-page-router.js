@@ -140,7 +140,7 @@ router.get("/api/status-page/:slug/manifest.json", cache("1440 minutes"), async 
             display: "standalone",
             icons: [
                 {
-                    src: statusPage.icon,
+                    src: statusPage.getIcon(),
                     sizes: "128x128",
                     type: "image/png",
                 },

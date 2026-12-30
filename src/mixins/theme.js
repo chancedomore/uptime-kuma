@@ -1,3 +1,6 @@
+const DOMORE_THEME = "domore";
+const DOMORE_ACCENT = "#7851a9";
+
 export default {
     data() {
         return {
@@ -28,35 +31,41 @@ export default {
         }
 
         document.body.classList.add(this.theme);
+        this.syncBrandThemeClass();
         this.updateThemeColorMeta();
     },
 
     computed: {
         theme() {
-            // As entry can be status page now, set forceStatusPageTheme to true to use status page theme
+            let resolvedTheme;
+
             if (this.forceStatusPageTheme) {
-                if (this.statusPageTheme === "auto") {
-                    return this.system;
-                }
-                return this.statusPageTheme;
-            }
-
-            // Entry no need dark
-            if (this.path === "") {
+                resolvedTheme = this.statusPageTheme;
+            } else if (this.path === "") {
+                // Entry no need dark
                 return "light";
+            } else if (this.path.startsWith("/status-page") || this.path.startsWith("/status")) {
+                resolvedTheme = this.statusPageTheme;
+            } else {
+                resolvedTheme = this.userTheme;
             }
 
-            if (this.path.startsWith("/status-page") || this.path.startsWith("/status")) {
-                if (this.statusPageTheme === "auto") {
-                    return this.system;
-                }
-                return this.statusPageTheme;
-            } else {
-                if (this.userTheme === "auto") {
-                    return this.system;
-                }
-                return this.userTheme;
+            if (resolvedTheme === "auto") {
+                resolvedTheme = this.system;
             }
+
+            // Branded themes build on the dark base by adding a body class
+            return resolvedTheme === DOMORE_THEME ? "dark" : resolvedTheme;
+        },
+
+        brandThemeClass() {
+            const usingStatusPageTheme =
+                this.forceStatusPageTheme || this.path.startsWith("/status-page") || this.path.startsWith("/status");
+
+            if (usingStatusPageTheme && this.statusPageTheme === DOMORE_THEME) {
+                return DOMORE_THEME;
+            }
+            return null;
         },
 
         isDark() {
@@ -80,6 +89,17 @@ export default {
         theme(to, from) {
             document.body.classList.remove(from);
             document.body.classList.add(this.theme);
+            this.syncBrandThemeClass();
+            this.updateThemeColorMeta();
+        },
+
+        brandThemeClass(to, from) {
+            if (from) {
+                document.body.classList.remove(from);
+            }
+            if (to) {
+                document.body.classList.add(to);
+            }
             this.updateThemeColorMeta();
         },
 
@@ -95,11 +115,25 @@ export default {
 
     methods: {
         /**
+         * Keep the branded theme body class in sync with the active theme.
+         * @returns {void}
+         */
+        syncBrandThemeClass() {
+            if (this.brandThemeClass) {
+                document.body.classList.add(this.brandThemeClass);
+            } else {
+                document.body.classList.remove(DOMORE_THEME);
+            }
+        },
+
+        /**
          * Update the theme color meta tag
          * @returns {void}
          */
         updateThemeColorMeta() {
-            if (this.theme === "dark") {
+            if (this.brandThemeClass === DOMORE_THEME) {
+                document.querySelector("#theme-color").setAttribute("content", DOMORE_ACCENT);
+            } else if (this.theme === "dark") {
                 document.querySelector("#theme-color").setAttribute("content", "#161B22");
             } else {
                 document.querySelector("#theme-color").setAttribute("content", "#5cdd8b");

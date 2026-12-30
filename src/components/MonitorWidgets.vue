@@ -4,7 +4,7 @@
             <span v-if="widget.kind === 'badge'" class="monitor-widget widget-badge" :style="badgeStyle(widget)">
                 <font-awesome-icon v-if="widget.icon" :icon="widget.icon" class="widget-icon" />
                 <span class="widget-label">{{ widget.label }}</span>
-                <span v-if="hasValue(widget)" class="widget-value"> {{ formatValue(widget) }}</span>
+                <span v-if="hasValue(widget)" class="widget-value">{{ formatValue(widget) }}</span>
             </span>
 
             <span v-else class="monitor-widget widget-text" data-testid="monitor-widget">
@@ -236,5 +236,21 @@ export default {
     background-color: $primary;
     border-radius: inherit;
     transition: width 0.3s ease;
+}
+
+body.domore {
+    .widget-label,
+    .widget-separator {
+        color: $domore-muted;
+        opacity: 1;
+    }
+
+    .widget-progress {
+        background-color: rgba($domore-accent, 0.25);
+    }
+
+    .widget-progress-bar {
+        background-color: $domore-accent-light;
+    }
 }
 </style>

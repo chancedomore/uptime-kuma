@@ -170,8 +170,9 @@ class StatusPage extends BeanModel {
         $("title").text(statusPage.title);
         $("meta[name=description]").attr("content", description155);
 
-        if (statusPage.icon) {
-            $("link[rel=icon]").attr("href", statusPage.icon).removeAttr("type");
+        const statusPageIcon = statusPage.getIcon();
+        if (statusPageIcon) {
+            $("link[rel=icon]").attr("href", statusPageIcon).removeAttr("type");
 
             $("link[rel=apple-touch-icon]").remove();
         }
@@ -544,6 +545,10 @@ class StatusPage extends BeanModel {
      * @returns {string} Path
      */
     getIcon() {
+        if ((!this.icon || this.icon === "/icon.svg") && this.theme === "domore") {
+            return "/domore-logo.png";
+        }
+
         if (!this.icon) {
             return "/icon.svg";
         } else {

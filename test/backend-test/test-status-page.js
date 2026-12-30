@@ -13,6 +13,37 @@ const {
 dayjs.extend(utc);
 
 describe("StatusPage", () => {
+    describe("getIcon()", () => {
+        /**
+         * Build a minimal status page instance for icon resolution tests.
+         * @param {object} props Status page fields to override
+         * @returns {StatusPage} Status page instance
+         */
+        function makeStatusPage(props) {
+            return Object.assign(Object.create(StatusPage.prototype), { icon: null, theme: "light" }, props);
+        }
+
+        test("returns the default icon when no theme or icon is set", () => {
+            assert.strictEqual(makeStatusPage({}).getIcon(), "/icon.svg");
+        });
+
+        test("returns the Do More logo for the domore theme with the default icon", () => {
+            assert.strictEqual(makeStatusPage({ theme: "domore" }).getIcon(), "/domore-logo.png");
+            assert.strictEqual(makeStatusPage({ theme: "domore", icon: "/icon.svg" }).getIcon(), "/domore-logo.png");
+        });
+
+        test("keeps a custom uploaded icon for the domore theme", () => {
+            assert.strictEqual(
+                makeStatusPage({ theme: "domore", icon: "/upload/logo1.png?t=123" }).getIcon(),
+                "/upload/logo1.png?t=123"
+            );
+        });
+
+        test("keeps the default icon for other themes", () => {
+            assert.strictEqual(makeStatusPage({ theme: "dark", icon: "/icon.svg" }).getIcon(), "/icon.svg");
+        });
+    });
+
     describe("getStatusDescription()", () => {
         test("returns 'No Services' when status is -1", () => {
             const description = StatusPage.getStatusDescription(-1);

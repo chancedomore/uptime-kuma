@@ -437,6 +437,101 @@ optgroup {
     }
 }
 
+// "Do More Development Group" branded status page theme
+// Applied on top of .dark via the .domore body class.
+body.domore {
+    --bs-primary: #{$domore-accent};
+    --bs-primary-rgb: 120, 81, 169;
+    --bs-body-bg: #{$domore-bg};
+    --bs-body-color: #{$domore-text};
+    --bs-border-color: #{$domore-border};
+    --beat-empty-color: #3a3444;
+
+    background-color: $domore-bg;
+    color: $domore-text;
+
+    &::-webkit-scrollbar-thumb,
+    ::-webkit-scrollbar-thumb {
+        background: $domore-border;
+    }
+
+    a:not(.btn),
+    .table,
+    .nav-link {
+        color: $domore-accent-light;
+    }
+
+    .shadow-box:not(.alert) {
+        background-color: $domore-surface;
+        border: 1px solid $domore-border;
+        box-shadow: 0 18px 45px rgba(0, 0, 0, 0.35);
+    }
+
+    .monitor-list .item {
+        &:hover {
+            background-color: rgba($domore-accent, 0.16);
+        }
+
+        &.active {
+            background-color: rgba($domore-accent, 0.24);
+        }
+    }
+
+    .btn-primary,
+    .btn-success {
+        color: white;
+        background-color: $domore-accent;
+        border-color: $domore-accent;
+
+        &:hover,
+        &:active,
+        &:focus,
+        &.active {
+            color: white;
+            background-color: $domore-accent-light;
+            border-color: $domore-accent-light;
+        }
+    }
+
+    .btn-outline-primary {
+        color: $domore-accent-light;
+        border-color: $domore-accent;
+
+        &:hover,
+        &:active,
+        &:focus,
+        &.active {
+            color: white;
+            background-color: $domore-accent;
+            border-color: $domore-accent;
+        }
+    }
+
+    .bg-primary {
+        color: white !important;
+        background-color: $domore-accent !important;
+    }
+
+    .text-primary {
+        color: $domore-accent-light !important;
+    }
+
+    .form-check-input:checked {
+        background-color: $domore-accent;
+        border-color: $domore-accent;
+    }
+
+    .form-control:focus,
+    .form-select:focus {
+        border-color: $domore-accent;
+        box-shadow: 0 0 0 0.25rem rgba($domore-accent, 0.25);
+    }
+
+    .spinner {
+        color: $domore-accent;
+    }
+}
+
 /*
  * Transitions
  */
